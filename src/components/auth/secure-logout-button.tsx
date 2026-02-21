@@ -2,10 +2,12 @@
 
 import { signOut } from "next-auth/react";
 import { useState } from "react";
+import { useLocale } from "@/contexts/locale-context";
 
 export function SecureLogoutButton() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  
+  const { t } = useLocale();
+
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
@@ -50,7 +52,7 @@ export function SecureLogoutButton() {
       disabled={isLoggingOut}
       className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors disabled:opacity-50"
     >
-      {isLoggingOut ? "Abmelden..." : "Abmelden"}
+      {isLoggingOut ? t("auth.loggingOut") : t("auth.logout")}
     </button>
   );
 }

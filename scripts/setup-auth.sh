@@ -1,6 +1,11 @@
 #!/bin/bash
 set -e
 
+# Run from repo root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
+
 echo "🚀 Starting Keycloak Authentication Setup..."
 
 # Colors for output
@@ -18,14 +23,13 @@ fi
 echo -e "${YELLOW}📦 Starting Docker containers...${NC}"
 docker-compose up -d
 
-# Wait for Keycloak to be ready
+# Wait for Keycloak to respond
 echo -e "${YELLOW}⏳ Waiting for Keycloak to be ready...${NC}"
-MAX_ATTEMPTS=30
+MAX_ATTEMPTS=45
 ATTEMPT=0
-
 while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
-    if curl -s http://localhost:8081/health/ready > /dev/null 2>&1; then
-        echo -e "${GREEN}✅ Keycloak is ready!${NC}"
+    REALM_RESP=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8081/realms/master 2>/dev/null || echo "000")
+    if [ "$REALM_RESP" = "200" ]; then
         break
     fi
     echo -n "."
@@ -37,6 +41,33 @@ if [ $ATTEMPT -eq $MAX_ATTEMPTS ]; then
     echo "❌ Keycloak failed to start. Check Docker logs."
     exit 1
 fi
+echo -e "${GREEN}✅ Keycloak is up.${NC}"
+
+# Allow HTTP for master realm (required for Terraform and token endpoint on localhost)
+echo -e "${YELLOW}🔓 Configuring master realm for HTTP (development)...${NC}"
+docker exec keycloak-postgres psql -U postgres -d keycloak_db -c "UPDATE realm SET ssl_required = 'NONE' WHERE name = 'master';" 2>/dev/null || true
+docker-compose restart keycloak > /dev/null 2>&1
+
+echo -e "${YELLOW}⏳ Waiting for Keycloak after restart...${NC}"
+sleep 5
+ATTEMPT=0
+while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+    TOKEN_RESP=$(curl -s -X POST "http://localhost:8081/realms/master/protocol/openid-connect/token" \
+      -H "Content-Type: application/x-www-form-urlencoded" \
+      -d "username=admin" -d "password=admin" -d "grant_type=password" -d "client_id=admin-cli" 2>/dev/null || true)
+    if echo "$TOKEN_RESP" | grep -q "access_token"; then
+        echo -e "${GREEN}✅ Keycloak is ready (HTTP token OK).${NC}"
+        break
+    fi
+    echo -n "."
+    sleep 2
+    ATTEMPT=$((ATTEMPT + 1))
+done
+
+if [ $ATTEMPT -eq $MAX_ATTEMPTS ]; then
+    echo "❌ Keycloak token endpoint failed after restart. Check Docker logs."
+    exit 1
+fi
 
 # Run Terraform
 echo -e "${YELLOW}🔧 Setting up Keycloak configuration...${NC}"
@@ -44,17 +75,20 @@ cd terraform
 terraform init -upgrade > /dev/null 2>&1
 terraform apply -auto-approve
 
-# Get client secret and update .env.local
-echo -e "${YELLOW}🔐 Updating client secret...${NC}"
+# Get client id and secret from Terraform and update .env.local
+echo -e "${YELLOW}🔐 Updating Keycloak client config...${NC}"
+CLIENT_ID=$(terraform output -raw client_id)
 CLIENT_SECRET=$(terraform output -raw client_secret)
 
-# Update .env.local with the new client secret
+# Update .env.local with client id and secret
 cd ..
 if [[ "$OSTYPE" == "darwin"* ]]; then
     # macOS
+    sed -i '' "s/KEYCLOAK_CLIENT_ID=.*/KEYCLOAK_CLIENT_ID=${CLIENT_ID}/" .env.local
     sed -i '' "s/KEYCLOAK_CLIENT_SECRET=.*/KEYCLOAK_CLIENT_SECRET=${CLIENT_SECRET}/" .env.local
 else
     # Linux
+    sed -i "s/KEYCLOAK_CLIENT_ID=.*/KEYCLOAK_CLIENT_ID=${CLIENT_ID}/" .env.local
     sed -i "s/KEYCLOAK_CLIENT_SECRET=.*/KEYCLOAK_CLIENT_SECRET=${CLIENT_SECRET}/" .env.local
 fi
 

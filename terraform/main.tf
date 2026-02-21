@@ -21,6 +21,9 @@ resource "keycloak_realm" "nextjs_realm" {
   realm   = var.realm_name
   enabled = true
 
+  # Allow HTTP for local development (Auth.js discovery and token over http://localhost)
+  ssl_required = "none"
+
   registration_allowed          = true
   registration_email_as_username = false
   remember_me                   = true
