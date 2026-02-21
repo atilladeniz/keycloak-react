@@ -56,6 +56,8 @@ The app is now available at http://localhost:3000! 🎉
 
 ### 2. Services Management
 
+Local dev uses the **root** `docker-compose.yml` (run from repo root). `npm run setup` and `npm run auth:clean` use this file.
+
 ```bash
 # Start all services (Keycloak + PostgreSQL)
 docker-compose up -d
@@ -155,10 +157,14 @@ docker-compose -f docker/docker-compose.prod.yml up -d
 
 ### Environment Variables
 
-Important production settings:
-- `AUTH_URL` - Public URL of the app
-- `KEYCLOAK_URL` - Keycloak server URL
-- `DATABASE_URL` - PostgreSQL connection string
+Align with `.env.example`. Use no trailing slash on URLs.
+
+- `DATABASE_URL` - PostgreSQL connection string for the app
+- `NEXT_PUBLIC_BASE_URL` - Public URL of the app
+- `KEYCLOAK_BASE_URL` / `KEYCLOAK_URL` - Keycloak server URL
+- `KEYCLOAK_REALM` - Realm name (e.g. `nextjs-app`)
+- `KEYCLOAK_CLIENT_ID` / `KEYCLOAK_CLIENT_SECRET` - Keycloak OAuth client
+- `AUTH_URL` / `NEXTAUTH_URL` - Auth base URL (same as app URL)
 - `AUTH_SECRET` - Generate with `openssl rand -base64 32`
 
 ## 🔧 Configuration
@@ -168,7 +174,7 @@ Important production settings:
 - Username: `admin`
 - Password: `admin`
 - Realm: `nextjs-app`
-- Client: `nextjs-client`
+- Client: `nextjs-app`
 
 ### PostgreSQL
 - Port: `5433` (to avoid conflicts)

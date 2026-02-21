@@ -1,6 +1,11 @@
 #!/bin/bash
 set -e
 
+# Run from repo root so docker-compose and paths work
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
+
 echo "🧹 Complete Reset and Setup Script"
 
 # Colors for output

@@ -44,10 +44,24 @@ src/
 ```
 
 ### Environment Variables
-All sensitive data in `.env.local`:
-- Database connections
-- Keycloak client secrets
-- API keys
+All sensitive data in `.env.local`. See `.env.example` for a template.
+
+| Variable | Description |
+| -------- | ----------- |
+| `DATABASE_URL` | PostgreSQL connection string for the Next.js app (not Keycloak). |
+| `NEXT_PUBLIC_BASE_URL` | Public URL of the app (no trailing slash). |
+| `KEYCLOAK_BASE_URL` | Keycloak server URL (no trailing slash). |
+| `KEYCLOAK_URL` | Same as `KEYCLOAK_BASE_URL`; used by Auth.js issuer. |
+| `KEYCLOAK_REALM` | Keycloak realm name (e.g. `nextjs-app`). |
+| `KEYCLOAK_CLIENT_ID` | Keycloak OAuth client ID. |
+| `KEYCLOAK_CLIENT_SECRET` | Keycloak OAuth client secret. |
+| `AUTH_URL` | Auth.js base URL (e.g. same as `NEXT_PUBLIC_BASE_URL`). |
+| `AUTH_SECRET` | Secret for Auth.js (min 32 characters). |
+| `NEXTAUTH_URL` | NextAuth URL (e.g. same as `NEXT_PUBLIC_BASE_URL`). |
+
+**Auth config:** `src/config/auth.config.ts` exposes `autoRedirectToKeycloak`. When `true`, unauthenticated users on the home page are redirected to the login flow; when `false`, they see the login page and must click to sign in with Keycloak.
+
+**Secure logout:** Server-side logout is handled by `POST /api/auth/secure-logout` (Keycloak end-session + NextAuth signOut). Terraform configures Keycloak with frontchannel callback `/api/auth/logout-callback`.
 
 ### Testing & Linting
 ```bash
