@@ -1,3 +1,5 @@
+
+
 # 🔐 Next.js + Keycloak Authentication Starter
 
 A production-ready full-stack authentication solution with Next.js 15, Keycloak, and Auth.js (NextAuth.js v5).
@@ -19,7 +21,7 @@ A production-ready full-stack authentication solution with Next.js 15, Keycloak,
 
 ```bash
 # Clone repository
-git clone https://github.com/yourusername/keycloak-react.git
+git clone https://github.com/atilladeniz/keycloak-react.git
 cd keycloak-react
 
 # Install dependencies
